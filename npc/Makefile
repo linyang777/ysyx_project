@@ -1,6 +1,6 @@
 # 定义关键路径变量
 VERILATOR := verilator
-TOP_MODULE := top
+TOP_MODULE ?= top
 VSRC_DIR := vsrc
 CSRC_DIR := csrc
 BUILD_DIR := obj_dir
@@ -39,7 +39,7 @@ clean:
 # 包含上级Makefile配置
 #///////////////////////////////////////////////////////////////////////////////////////////////////////
 # 介入nvboard如下///////////////////////////////////////////////////////////////////////////////////////
-TOPNAME = top
+TOPNAME ?= top
 NXDC_FILES = constr/$(TOPNAME).nxdc	#约束文件路径
 INC_PATH ?=	#?=的意义是，INC_PATH如果被未被定义，则为?=后的值，如果被定义过，则保持原来的值
  
@@ -84,7 +84,9 @@ $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 all_nvb: default
  
 run_nvb: $(BIN)
+	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
 	@$^
+	
  
 clean_nvb:
 	rm -rf $(BUILD)
