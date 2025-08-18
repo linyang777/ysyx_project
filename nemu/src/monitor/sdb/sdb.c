@@ -53,6 +53,12 @@ static int cmd_q(char *args) {
 }
 
 static int cmd_help(char *args);
+static int cmd_si(char *args);
+static int cmd_info(char *args);
+static int cmd_x(char *args);
+static int cmd_p(char *args);
+static int cmd_w(char *args);
+static int cmd_d(char *args);
 
 static struct {
   const char *name;
@@ -64,10 +70,16 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
 
   /* TODO: Add more commands */
+  {"si","let the program excute N instructions, then suspend the excution.if N is not given, the default value is 1",cmd_si},
+  {"info","print the state of program;'r'->print the register state, 'w'->print the watchpoint infomation",cmd_info},
+  {"x","work out the value of EXPR, and make it as the head_address of memory, input consecutive N *4_bytes using hex",cmd_x},
+  {"p","work out the value of EXPR",cmd_p},
+  {"w","set watchpoint",cmd_w},
+  {"d","delete the NO.N watchpoint",cmd_d}
 
 };
 
-#define NR_CMD ARRLEN(cmd_table)
+#define NR_CMD ARRLEN(cmd_table)//定义一个宏，表示总共的命令数量
 
 static int cmd_help(char *args) {
   /* extract the first argument */
@@ -91,7 +103,50 @@ static int cmd_help(char *args) {
   }
   return 0;
 }
+//编写si命令
+static int cmd_si(char *args){
+	char *arg=strtok(NULL," ");
+	if(arg==NULL){
+		cpu_exec(1);
+	}
+	else{
+		int N=atoi(arg);
+		cpu_exec(N);
+		printf("Step excute N = %s\n",arg);
+	}
+	return 0;	
+}
+//编写打印函数
+static int cmd_info(char* args){
+	char *arg=strtok(NULL," ");
+	if(strcmp(arg,"r")==0){
+		isa_reg_display();
+	}
+	if(strcmp(arg,"w")==0){
+		//打印监视点信息
+	}
+	return 0;
+}
+//编写内存扫描
+static int cmd_x(char* args){
+	char* arg1=strtok(NULL," ");
+	int len = atoi(arg1);
+	char* addr=strtok(NULL," ");
+	int i;
+	for(i=0;i<len;i++){
+		printf("%lx:%08lx\n",addr,paddr_read(addr,4));
+		addr+=4;
+	}
+	return 0;
+}
+//编写表达式求职
 
+
+
+
+
+static int cmd_x(char* args){
+}
 void sdb_set_batch_mode() {
   is_batch_mode = true;
 }
