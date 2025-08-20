@@ -105,14 +105,14 @@ static bool make_token(char *e) {
 			
 			break;
 		case '-':
-			if(i==0 || tokens[nr_token-1].type != TK_DNUM){
+			if(i==0 || (tokens[nr_token-1].type != TK_DNUM && tokens[nr_token-1].type != ')')){
 				tokens[nr_token++].type=TK_NEG;
 			}
 			else tokens[nr_token++].type='-';
 			
 			break;
 		case '*':
-			if(i==0 || tokens[nr_token-1].type != TK_DNUM){
+			if(i==0 || (tokens[nr_token-1].type != TK_DNUM && tokens[nr_token-1].type != ')')){
 				tokens[nr_token++].type=TK_ADDR;
 			}
 			else tokens[nr_token++].type='*';
@@ -244,6 +244,7 @@ word_t eval(int p,int q){
   else {
     int op = main_op(p,q);
     int op_type=tokens[op].type;
+
     if(op_type==TK_NEG){
     	word_t val3 = eval(op + 1,q);
     	return -val3;
