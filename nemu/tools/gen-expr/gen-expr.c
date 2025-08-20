@@ -30,9 +30,67 @@ static char *code_format =
 "  printf(\"%%u\", result); "
 "  return 0; "
 "}";
+//待实现
+static inline uint32_t choose(uint32_t n)//choose函数实现
+{
+    /* 如果 n 为 0 或 1，直接返回 0 */
+    if (n <= 1) return 0;
 
+    /* RAND_MAX 可能 < n，为避免取模偏差，用高位截断法 */
+    uint32_t x, limit = RAND_MAX - (RAND_MAX % n);
+    do {
+        x = (uint32_t)rand();
+    } while (x >= limit);
+    return x % n;
+}
+static char gen_num()
+{
+	return '1' + choose(9);
+}
+static char gen_op()
+{
+	const char ops[]="+-*/";
+	return ops[choose(4)];
+}
+/* 追加一个字符到 buf */
+static void gen(char c)
+{
+    size_t len = strlen(buf);
+    if (len < sizeof(buf) - 1) {      /* 留两个位置：字符+空格 */
+		buf[len] = c;
+		buf[len + 1] = '\0';
+     }
+}
 static void gen_rand_expr() {
-  buf[0] = '\0';
+	switch(choose(3))
+	{
+		case 0:
+			if (strlen(buf) && buf[strlen(buf)-1] ==')') {
+				gen(gen_op());
+			}
+			gen(gen_num());
+			break;
+		case 1:
+			if (strlen(buf) && buf[strlen(buf)-1] >= '0' && buf[strlen(buf)-1] <= '9'|| buf[strlen(buf)-1]==')') {
+				gen(gen_op());
+			}
+			gen('(');
+			gen_rand_expr();
+			gen(')');
+			break;
+		default://避免)1这种情况，以及/0的情况
+			gen_rand_expr();
+			char op=gen_op();
+			if(op=='/'){
+				gen('/');
+				gen(gen_num());
+			}
+			else{
+				gen(op);
+			}
+			gen_rand_expr();
+			break;
+	}
 }
 
 int main(int argc, char *argv[]) {

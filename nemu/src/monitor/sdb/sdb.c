@@ -18,6 +18,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include <memory/paddr.h>
 
 static int is_batch_mode = false;
 
@@ -131,22 +132,43 @@ static int cmd_info(char* args){
 static int cmd_x(char* args){
 	char* arg1=strtok(NULL," ");
 	int len = atoi(arg1);
-	char* addr=strtok(NULL," ");
+	char* arg2=strtok(NULL," ");
+	long unsigned int addr=(long unsigned int)atoi(arg2);
 	int i;
 	for(i=0;i<len;i++){
-		printf("%lx:%08lx\n",addr,paddr_read(addr,4));
+		printf("%lx:%08lx\n",addr,(long unsigned int)paddr_read(addr,4));
 		addr+=4;
 	}
 	return 0;
 }
 //编写表达式求职
-
-
-
-
-
-static int cmd_x(char* args){
+static int cmd_p(char* args){
+	char* arg = strtok(NULL," ");
+	if(arg==NULL){
+		printf("Please give an expression!\n");
+	}
+	else{
+		bool success = false;
+		word_t result = expr(arg,&success);
+		if(success){
+			printf("Result = %ld\n",(long int)result);
+		}
+		else{
+			printf("Error expression!\n");
+		}
+	}
+	return 0;
 }
+static int cmd_w(char* args){
+	return 0;
+}
+static int cmd_d(char* args){
+	return 0;
+}
+
+
+
+
 void sdb_set_batch_mode() {
   is_batch_mode = true;
 }
