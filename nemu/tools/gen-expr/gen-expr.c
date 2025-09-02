@@ -19,7 +19,7 @@
 #include <time.h>
 #include <assert.h>
 #include <string.h>
-
+#define MAX_DEPTH 20//设置递归深度，避免生成太复杂的表达式
 // this should be enough
 static char buf[65536] = {};
 static char code_buf[65536 + 128] = {}; // a little larger than `buf`
@@ -61,7 +61,12 @@ static void gen(char c)
 		buf[len + 1] = '\0';
      }
 }
-static void gen_rand_expr() {
+static void gen_rand_expr(int depth) {
+	if(depth==0) 
+	{
+		gen(gen_num());
+		return;
+	}
 	switch(choose(3))
 	{
 		case 0:
@@ -75,11 +80,11 @@ static void gen_rand_expr() {
 				gen(gen_op());
 			}
 			gen('(');
-			gen_rand_expr();
+			gen_rand_expr(depth-1);
 			gen(')');
 			break;
 		default://避免)1这种情况，以及/0的情况
-			gen_rand_expr();
+			gen_rand_expr(depth-1);
 			char op=gen_op();
 			if(op=='/'){
 				gen('/');
@@ -88,7 +93,7 @@ static void gen_rand_expr() {
 			else{
 				gen(op);
 			}
-			gen_rand_expr();
+			gen_rand_expr(depth-1);
 			break;
 	}
 }
@@ -102,7 +107,8 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
-    gen_rand_expr();
+	memset(buf,0,sizeof(buf));//每次循环都清零
+    gen_rand_expr(MAX_DEPTH);
 
     sprintf(code_buf, code_format, buf);
 

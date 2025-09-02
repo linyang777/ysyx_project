@@ -17,6 +17,9 @@
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
 #include <locale.h>
+#include "/home/linyang/ysyx-workbench/nemu/src/monitor/sdb/watchpoint.h"
+#include "/home/linyang/ysyx-workbench/nemu/src/monitor/sdb/sdb.h"
+#include <isa.h>
 
 /* The assembly code of instructions executed is only output to the screen
  * when the number of instructions executed is less than this value.
@@ -38,6 +41,20 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #endif
   if (g_print_step) { IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); }
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
+  //添加监视点扫描功能
+	WP* cur = NULL;
+	unsigned long Value=0;
+	cur = watchpoint_test();
+	if(cur != NULL)
+	{
+		bool success = false;
+		Value = expr(cur->EXPR,&success);
+		assert(success == true && "Error in trace_and_diff");
+		printf("NO.%d wp has changed its value\n",cur->NO);
+		printf("Previous value :%u Now value: %lu\n",cur->value,Value);
+		cur->value = (word_t)Value;//更新监视点状态
+		nemu_state.state = NEMU_STOP;
+	}
 }
 
 static void exec_once(Decode *s, vaddr_t pc) {

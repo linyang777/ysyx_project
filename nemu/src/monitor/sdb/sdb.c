@@ -18,8 +18,9 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include "watchpoint.h"
 #include <memory/paddr.h>
-
+#include<stdio.h>
 static int is_batch_mode = false;
 
 void init_regex();
@@ -50,6 +51,7 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+  nemu_state.state=NEMU_QUIT;
   return -1;
 }
 
@@ -121,23 +123,30 @@ static int cmd_si(char *args){
 static int cmd_info(char* args){
 	char *arg=strtok(NULL," ");
 	if(strcmp(arg,"r")==0){
-		isa_reg_display();
+		isa_reg_display();//相关API在对应系统的文件夹里！！！	
 	}
 	if(strcmp(arg,"w")==0){
 		//打印监视点信息
+		display_wp();
 	}
 	return 0;
 }
 //编写内存扫描
-static int cmd_x(char* args){
+static int cmd_x(char* args){//简化版本，默认expr为16进制数
 	char* arg1=strtok(NULL," ");
 	int len = atoi(arg1);
 	char* arg2=strtok(NULL," ");
-	long unsigned int addr=(long unsigned int)atoi(arg2);
-	int i;
-	for(i=0;i<len;i++){
-		printf("%lx:%08lx\n",addr,(long unsigned int)paddr_read(addr,4));
-		addr+=4;
+	vaddr_t base_addr = strtol(arg2,NULL,16);
+	for(int i=0;i<len;)
+	{
+		printf(ANSI_FMT("0x%08x: ",ANSI_FG_BLUE),base_addr);
+		for(int j=0;i<len && j<4;i++,j++)
+		{
+			word_t data = paddr_read(base_addr,4);
+			printf("0x%08x\t",data);
+			base_addr +=4;
+		}
+		printf("\n");
 	}
 	return 0;
 }
@@ -159,10 +168,29 @@ static int cmd_p(char* args){
 	}
 	return 0;
 }
+//创建一个新的watchpoint
 static int cmd_w(char* args){
+	char* EXPR = strtok(NULL," ");
+	WP* watchpoint = new_wp();
+	snprintf(watchpoint->EXPR, sizeof(watchpoint->EXPR), "%s", EXPR);
+	if(strcmp(watchpoint->EXPR,EXPR) != 0)//测试写入监视点的值与给定值是否相同
+	{
+		printf("the given expression is %s, but the written expression is %s\n",EXPR,watchpoint->EXPR);
+		assert(0);
+	}
+	bool success = false;
+	watchpoint->value = expr(EXPR,&success);//只要不改动，就一直保存一开始打点时的值
+	assert(success == true && "Fail to write in the value");
 	return 0;
 }
+
+//删除序号为d的监视点
 static int cmd_d(char* args){
+	char* arg = strtok(NULL," ");
+	int num=atoi(arg);
+	bool success = false;
+	free_wp(num,&success);
+	assert(success==true && "Delete wp error!");
 	return 0;
 }
 

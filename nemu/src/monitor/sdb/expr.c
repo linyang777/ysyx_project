@@ -14,7 +14,10 @@
 ***************************************************************************************/
 
 #include <isa.h>
-
+#include "sdb.h"
+#include<stdlib.h>
+#include <memory/paddr.h>
+#include "/home/linyang/ysyx-workbench/nemu/src/isa/riscv32/local-include/reg.h"
 /* We use the POSIX regex functions to process regular expressions.
  * Type 'man regex' for more information about POSIX regex functions.
  */
@@ -26,7 +29,8 @@ enum {
 
   /* TODO: Add more token types */
   TK_HNUM=251,TK_DNUM=250,//十六进制整数与十进制整数
-  TK_NEG=259,TK_ADDR=260//负数与地址（指针）
+  TK_NEG=259,TK_ADDR=260,//负数与地址（指针）
+  TK_REG=261//寄存器
 };
 //声明结构体rule，并创建全局结构体数组rules【】
 static struct rule {
@@ -46,7 +50,12 @@ static struct rule {
   {"\\/",'/'},
   {"\\(",'('},
   {"\\)",')'},
+  
+  {"0[xX][0-9A-Fa-f]+",TK_HNUM},
+  {"\\${1,2}[0-9a-zA-Z]+",TK_REG},
   {"[0-9]+",TK_DNUM},
+  {"&&",TK_AND}
+  
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -74,7 +83,7 @@ typedef struct token {
   char str[32];
 } Token;//每个Token结构体，type存放类型（如TK_EQ），str存放值（如整数）
 
-static Token tokens[512] __attribute__((used)) = {};//包含32个Token结构体的结构体数组tokens
+static Token tokens[512] __attribute__((used)) = {};//包含512个Token结构体的结构体数组tokens
 static int nr_token __attribute__((used))  = 0;//可用于首尾指示
 
 static bool make_token(char *e) {
@@ -99,6 +108,20 @@ static bool make_token(char *e) {
          
         switch (rules[i].token_type) {
 		case (TK_NOTYPE):
+			break;
+		case (TK_REG):
+			tokens[nr_token].type=TK_REG;
+			strncpy(tokens[nr_token].str,substr_start+1,substr_len-1);//把寄存器的名字存入tokens,去掉$符号
+			tokens[nr_token].str[substr_len-1] = '\0';
+			nr_token++;
+			break;
+		case (TK_HNUM):
+			tokens[nr_token].type=TK_HNUM;
+			strncpy(tokens[nr_token].str,substr_start,substr_len);//把16j进制数存入tokens
+			tokens[nr_token++].str[substr_len] = '\0';//保证终止符
+			break;
+		case (TK_AND):
+			tokens[nr_token].type=TK_AND;
 			break;
 		case '+':
 			tokens[nr_token++].type='+';
@@ -139,9 +162,10 @@ static bool make_token(char *e) {
 
 			break;
 		case (TK_DNUM):
-			tokens[nr_token++].type=rules[i].token_type;
+			tokens[nr_token].type=rules[i].token_type;
 			if(substr_len<32){
-				strncpy(tokens[nr_token-1].str,substr_start,substr_len);
+				strncpy(tokens[nr_token].str,substr_start,substr_len);
+				tokens[nr_token++].str[substr_len] = '\0';
 			}
 			else{
 				printf("the data is too long,so only write in the former 31 numbers\n");
@@ -164,7 +188,7 @@ static bool make_token(char *e) {
   return true;
 }
 ///////////////////////////////////////////////////////最外层括号匹配检查函数
-static bool check_parentheses(int p, int q){
+static bool check_parentheses(int p, int q){//用i遍历，cnt记录遇到的（）数，必须满足：左右两边都是（），cnt提前==0说明有（）...情况
   int i,cnt = 0;
   if(tokens[p].type != '(' || tokens[q].type != ')') 
     return false;
@@ -186,8 +210,10 @@ int oprator_level(int op_type){
     case '-': return 1;
     case '*': return 2;
     case '/': return 2;
-    case (TK_NEG): return 3;//不加括号会被当成acsii码用
-    case (TK_ADDR): return 3;
+    case (TK_AND):return 4;
+    case (TK_EQ):return 3;
+    case (TK_NEG): return 5;//不加括号会被当成acsii码用
+    case (TK_ADDR): return 5;//依据“思想运算符”，级别越低的越后算出值
 	case -1: return 999;
     default:  
       printf("Undefine oprator\n");
@@ -201,13 +227,17 @@ int main_op(int p,int q){
 	int op_type=-1;//利用acsii码没有负数
 	while(i<=q){
 		if(tokens[i].type=='('){
-			while(tokens[i].type!=')'){
+			int cnt = 1;
+			while(cnt != 0){
 				i++;
+				if(i>=q) break;
+				if(tokens[i].type == '(') cnt++;
+				else if(tokens[i].type==')') cnt--;
 			}
 			i++;
 			if(i>=q) break;
 		}
-		else if(tokens[i].type==TK_DNUM){
+		else if(tokens[i].type==TK_DNUM ||tokens[i].type==TK_HNUM || tokens[i].type==TK_REG){
 			i++;
 			if(i>=q) break;
 		}
@@ -219,7 +249,7 @@ int main_op(int p,int q){
 	}
 	return mark;
 }
-//利用eval函数进行表达式求职
+//利用eval函数进行表达式求职,pq指示的是tokens里面的各个token
 word_t eval(int p,int q){
   if (p > q) {
     /* Bad expression */
@@ -231,8 +261,20 @@ word_t eval(int p,int q){
      * For now this token should be a number.
      * Return the value of the number.
      */
+	if(tokens[p].type==TK_HNUM){
+		return (word_t)strtol(tokens[p].str, NULL, 16);
+	}
 	if(tokens[p].type==TK_DNUM){
 		return (word_t)atoi(tokens[p].str);
+	}
+	if(tokens[p].type==TK_REG)
+	{
+		if(strcmp(tokens[p].str,"pc")==0) return cpu.pc;
+		for(int i=0;i<32;i++)
+		{
+			if(strcmp(tokens[p].str,reg_name(i))==0)
+				return cpu.gpr[i];
+		}
 	}
   }
   else if (check_parentheses(p, q) == true) {
@@ -245,9 +287,9 @@ word_t eval(int p,int q){
     int op = main_op(p,q);
     int op_type=tokens[op].type;
 
-    if(op_type==TK_NEG){
+    if(op_type==TK_NEG || op_type==TK_ADDR){
     	word_t val3 = eval(op + 1,q);
-    	return -val3;
+    	return op_type==TK_NEG ? -val3 : paddr_read(val3,4);//对指针解引用, use vaddr_read
     }
     word_t val1 = eval(p, op - 1);
     word_t val2 = eval(op + 1, q);
@@ -257,6 +299,8 @@ word_t eval(int p,int q){
       case '-': return val1 - val2; 
       case '*': return val1 * val2;
       case '/': return val1 / val2;
+      case (TK_EQ):return val1 == val2;
+      case (TK_AND):return val1 && val2;
       default: assert(0 && "Error operation type");
     }
   }

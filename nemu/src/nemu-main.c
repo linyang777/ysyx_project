@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 #include <common.h>
-
+#include "/home/linyang/ysyx-workbench/nemu/src/monitor/sdb/sdb.h"
 void init_monitor(int, char *[]);
 void am_init_monitor();
 void engine_start();
@@ -27,6 +27,23 @@ int main(int argc, char *argv[]) {
 #else
   init_monitor(argc, argv);
 #endif
+//在这里实现自动化测试expr？
+	FILE* fp;
+	fp = fopen("/home/linyang/ysyx-workbench/nemu/tools/gen-expr/input","r");
+	assert(fp!=NULL && "open file fail");
+	char line[1024]={};
+	while(1){
+		if(fgets(line,sizeof(line),fp)==NULL)
+			break;
+		line[strcspn(line,"\n")]='\0';
+		char part1[256],part2[256];
+		if(sscanf(line,"%255s %255s",part1,part2)==2){
+			bool success = false;
+			word_t value = expr(part2,&success);
+			word_t value0 = atoi(part1);
+			printf("the right value is:%u;the expr value is:%u\n",value0,value);
+		}
+	}
 
   /* Start engine. */
   engine_start();
