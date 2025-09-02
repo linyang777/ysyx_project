@@ -3,7 +3,7 @@ function reg[2:0] encoder83(input [7:0]a);
 	integer i;
 	if(a==8'b00000000) encoder83=3'bxxx;
 	for(i=0;i<=7;i++)
-		if(a[i]) encoder83 = i[2:0];
+		if(a[i]) encoder83 = i[2:0];//直接转换为相应三位二进制
 endfunction
 ///////////////////////////////////
 function reg[6:0] decoder37(input reg[2:0]b);

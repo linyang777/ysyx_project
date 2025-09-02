@@ -1,3 +1,9 @@
+/*
+说明：sw【7-4】代表A，sw【3：0】代表B；最高位均为符号位，0正1负；
+led【3-0】为sum，led4为进位；
+led——11为溢出标志；
+led_15为大小标志，1代表A>B
+*/
 function reg[3:0]a_and_b(input [3:0]a,input [3:0]b);
 	integer i;
 	for(i=0;i<4;i++)
@@ -31,7 +37,7 @@ function automatic reg[5:0]add(input [3:0]a,input [3:0]b);
 		cin=cout;
 	end
 	add[4]=cout;
-	add[5]=(a[3]==b[3]&&a[3]!=add[3]);
+	add[5]=(a[3]==b[3]&&a[3]!=add[3]);//判断是否溢出，即符号位是否发生变化
 endfunction
 //////////////////////////
 function automatic reg[5:0]sub(input [3:0]a,input [3:0]b);
@@ -51,7 +57,7 @@ endfunction
 function reg isequal(input [3:0]a,input [3:0]b);
 	reg[3:0]temp;
 	temp=a_xor_b(a,b);
-	isequal=|temp;
+	isequal=~(|temp);
 endfunction
 ////////////////////////////////the top mudule
 reg[5:0]result;
