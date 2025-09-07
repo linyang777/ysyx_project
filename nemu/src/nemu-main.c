@@ -37,7 +37,7 @@ int main(int argc, char *argv[]) {
 			break;
 		line[strcspn(line,"\n")]='\0';
 		char part1[256],part2[256];
-		if(sscanf(line,"%255s %255s",part1,part2)==2){
+		if(sscanf(line,"%255s %255s",part1,part2)==2){//已经实现‘ ’了
 			bool success = false;
 			word_t value = expr(part2,&success);
 			word_t value0 = atoi(part1);

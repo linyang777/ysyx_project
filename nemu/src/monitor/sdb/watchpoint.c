@@ -80,7 +80,7 @@ WP* watchpoint_test()//遍历监视点，并在Value有变化时停止，并返�
 	return NULL;
 }
 //释放指定监视点
-void free_wp(int d, bool* success)
+void free_wp(int d)
 {
 	WP* cur=head;//忽略了第一个就是要删除的对象的情况,所以删除首wp是出现了段错误
 	assert(head!=NULL && "There is no watchpoint to delete!");
@@ -140,7 +140,7 @@ void free_wp(int d, bool* success)
 			mark = mark->next;
 		}
 	}
-	*success = (mark->NO == d);
+	//*success = (mark->NO == d);
 }
 
 

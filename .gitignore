@@ -13,4 +13,4 @@
 /fceux-am
 /nvboard
 !/my_sim/**
-
+/estimate_tools/*

@@ -15,7 +15,7 @@
 
 #include <isa.h>
 #include "local-include/reg.h"
-
+#include<stdio.h>
 const char *regs[] = {
   "$0", "ra", "tp", "sp", "a0", "a1", "a2", "a3",
   "a4", "a5", "a6", "a7", "t0", "t1", "t2", "t3",
@@ -23,8 +23,10 @@ const char *regs[] = {
   "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"
 };
 
-void isa_reg_display() {
-
+void isa_reg_display(void) {
+	int length =32;
+	int i;
+	printf("test\n");	
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {

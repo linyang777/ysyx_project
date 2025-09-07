@@ -21,7 +21,7 @@ sim:
 	rm -rf $(BUILD_DIR) $(WAVEFORM)
 	
 	# 编译Verilog生成C++模型
-	$(VERILATOR) --trace --cc -y $(VSRC_DIR) $(VSRC_DIR)/$(TOP_MODULE).sv \
+	$(VERILATOR) --trace --cc -y $(VSRC_DIR) $(VSRC_DIR)/$(TOP_MODULE).v \
 		--exe $(CSRC_DIR)/$(FILE_NAME) --build
 	
 	# 运行仿真生成波形

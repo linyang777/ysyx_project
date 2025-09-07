@@ -19,7 +19,7 @@
 #include <readline/history.h>
 #include "sdb.h"
 #include "watchpoint.h"
-#include <memory/paddr.h>
+#include <memory/vaddr.h>
 #include<stdio.h>
 static int is_batch_mode = false;
 
@@ -136,13 +136,13 @@ static int cmd_x(char* args){//简化版本，默认expr为16进制数
 	char* arg1=strtok(NULL," ");
 	int len = atoi(arg1);
 	char* arg2=strtok(NULL," ");
-	vaddr_t base_addr = strtol(arg2,NULL,16);
+	vaddr_t base_addr = strtol(arg2,NULL,16);//得到以16进制表示的地址，NULL：不关心转换停在那，也不用返回
 	for(int i=0;i<len;)
 	{
 		printf(ANSI_FMT("0x%08x: ",ANSI_FG_BLUE),base_addr);
 		for(int j=0;i<len && j<4;i++,j++)
 		{
-			word_t data = paddr_read(base_addr,4);
+			word_t data = vaddr_read(base_addr,4);
 			printf("0x%08x\t",data);
 			base_addr +=4;
 		}
@@ -188,9 +188,9 @@ static int cmd_w(char* args){
 static int cmd_d(char* args){
 	char* arg = strtok(NULL," ");
 	int num=atoi(arg);
-	bool success = false;
-	free_wp(num,&success);
-	assert(success==true && "Delete wp error!");
+	//bool success = false;
+	free_wp(num);
+	//assert(success==true && "Delete wp error!");
 	return 0;
 }
 

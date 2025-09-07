@@ -41,4 +41,13 @@ endef
 _default:
 	@echo "Please run 'make' under subprojects."
 
-.PHONY: .git_commit .clean_index _default
+count:
+	@echo "The total number of lines in all the .c and .h files in nemu is: "
+	@find . -type f \( -name "*.c" -o -name "*.h" \) -exec cat {} + | wc -l #{}是find到的文件列表，+表示尽可能多地传
+
+count_no_space:
+	@echo "The total number of lines in all the .c and .h files in nemu without spaces is: "
+	@find . -type f \( -name "*.c" -o -name "*.h" \) -exec awk 'NF > 0' {} + | wc -l # NF是非空字段的数量
+
+
+.PHONY: .git_commit .clean_index _default count count_no_space
